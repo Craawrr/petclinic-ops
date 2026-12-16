@@ -4,7 +4,7 @@
 Repozytorium operacyjne projektu Spring Petclinic.
 
 Pipeline Jenkins automatycznie pobiera aplikację,
-uruchamia testy, buduje obraz Docker i wdraża kontenery.
+uruchamia testy, buduje obrazy Docker i wdraża kontenery.
 
 ## Jenkins
 
@@ -26,7 +26,7 @@ uruchamia testy, buduje obraz Docker i wdraża kontenery.
 - Direct host port: 8090
 - Proxy host port: 8091
 
-## Request flow through Nginx
+## Request flow
 
 Browser
   -> localhost:8091
@@ -34,8 +34,7 @@ Browser
   -> burger-petclinic:8080
   -> Spring Petclinic
 
-Nginx forwards requests to the application
-using the Docker network burger-net.
+Nginx forwards requests using the Docker network burger-net.
 
 ## Pipeline stages
 
@@ -49,3 +48,50 @@ using the Docker network burger-net.
 8. After Run
 9. Connection
 10. Proxy
+11. Entry Point
+
+## Troubleshooting - HTTP 502 Bad Gateway
+
+### 1. Symptom
+
+The application works directly at localhost:8090,
+but returns HTTP 502 Bad Gateway through localhost:8091.
+
+### 2. Faulty layer
+
+The problem is in the Nginx reverse proxy configuration.
+Nginx forwards requests to the wrong application port.
+
+### 3. Evidence in logs
+
+Docker command:
+
+docker logs --tail 20 burger-proxy
+
+Log message:
+
+Connection refused
+
+Upstream:
+http://burger-petclinic:8081/
+
+### 4. Fix
+
+The incorrect upstream port was 8081.
+
+The correct application port is 8080.
+
+Correct configuration:
+
+proxy_pass http://burger-petclinic:8080;
+
+After correcting the configuration, the Jenkins pipeline
+successfully builds and deploys the application and proxy.
+The Entry Point connectivity check returns HTTP success.
+
+## Docker containers
+
+- burger-petclinic
+- burger-proxy
+
+Both containers use the shared Docker network burger-net.
