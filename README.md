@@ -1,8 +1,10 @@
+
 # Petclinic Operations
 
 Repozytorium operacyjne projektu Spring Petclinic.
-Pipeline Jenkins buduje aplikację, tworzy obraz Docker
-i uruchamia kontener.
+
+Pipeline Jenkins automatycznie pobiera aplikację,
+uruchamia testy, buduje obraz Docker i wdraża kontenery.
 
 ## Jenkins
 
@@ -11,14 +13,29 @@ i uruchamia kontener.
 
 ## Application
 
-- URL: http://localhost:8090/
+- Direct URL: http://localhost:8090/
+- Proxy URL: http://localhost:8091/
 
 ## Docker
 
-- Container name: burger-petclinic
-- Internal port: 8080
-- Host port: 8090
-- Image name: burger-petclinic:<BUILD_NUMBER>
+- Application container: burger-petclinic
+- Proxy container: burger-proxy
+- Docker network: burger-net
+- Application internal port: 8080
+- Nginx internal port: 80
+- Direct host port: 8090
+- Proxy host port: 8091
+
+## Request flow through Nginx
+
+Browser
+  -> localhost:8091
+  -> Nginx (burger-proxy)
+  -> burger-petclinic:8080
+  -> Spring Petclinic
+
+Nginx forwards requests to the application
+using the Docker network burger-net.
 
 ## Pipeline stages
 
@@ -27,5 +44,8 @@ i uruchamia kontener.
 3. Environment
 4. Build
 5. Image
-6. Run
-7. After Run
+6. Network
+7. Run
+8. After Run
+9. Connection
+10. Proxy
