@@ -86,6 +86,27 @@ pipeline {
             }
         }
 
+        stage('Database') {
+            steps {
+                script {
+                    runCommand('docker volume create burger-db-data')
+
+                    if (runCommand('docker container inspect burger-db', true) != 0) {
+                        runCommand('docker run -d --name burger-db --network burger-net --mount type=volume,source=burger-db-data,target=/var/lib/postgresql/data -e POSTGRES_DB=petclinic -e POSTGRES_USER=petclinic -e POSTGRES_PASSWORD=petclinic postgres:17-alpine')
+                    }
+
+                    runCommand('docker start burger-db')
+                }
+
+                retry(15) {
+                    sleep time: 2, unit: 'SECONDS'
+                    script {
+                        runCommand('docker exec burger-db pg_isready -U petclinic -d petclinic')
+                    }
+                }
+            }
+        }
+
         stage('Run') {
             steps {
                 script {
