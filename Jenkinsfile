@@ -76,12 +76,22 @@ pipeline {
             }
         }
 
+        stage('Network') {
+            steps {
+                script {
+                    if (runCommand('docker network inspect burger-net', true) != 0) {
+                        runCommand('docker network create burger-net')
+                    }
+                }
+            }
+        }
+
         stage('Run') {
             steps {
                 script {
                     runCommand('docker rm -f burger-petclinic', true)
 
-                    runCommand("docker run -d --name burger-petclinic -p 127.0.0.1:8090:8080 -e MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health ${env.DOCKER_IMAGE}")
+                    runCommand("docker run -d --name burger-petclinic --network burger-net -p 127.0.0.1:8090:8080 -e MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health ${env.DOCKER_IMAGE}")
                 }
             }
         }
@@ -92,6 +102,14 @@ pipeline {
                     runCommand('docker ps --filter name=burger-petclinic')
                 }
                 echo 'Run zakonczony. Jenkins wykonuje kolejny etap.'
+            }
+        }
+
+        stage('Connection') {
+            steps {
+                script {
+                    runCommand('docker run --rm --network burger-net curlimages/curl:8.18.0 --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 --max-time 5 http://burger-petclinic:8080/actuator/health')
+                }
             }
         }
     }
