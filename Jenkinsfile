@@ -1,50 +1,41 @@
 
+def runCommand(String command, boolean returnStatus = false) {
+    if (isUnix()) {
+        return sh(script: command, returnStatus: returnStatus)
+    }
+    return bat(script: command, returnStatus: returnStatus)
+}
+
 pipeline {
     agent any
 
     tools {
-        maven 'Maven'
         jdk 'Java'
     }
 
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+    }
+
     environment {
-        JAVA_HOME = tool 'Java'
-        MAVEN_HOME = tool 'Maven'
-        PATH = "${JAVA_HOME}/bin;${MAVEN_HOME}/bin;${env.PATH}"
+        DOCKER_IMAGE = "burger-petclinic:${env.BUILD_NUMBER}"
     }
 
     stages {
-        stage('Checkout') {
+        stage('Operations') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/spring-projects/spring-petclinic.git'
+                checkout scm
             }
         }
 
-        stage('Build') {
+        stage('Application') {
             steps {
-                bat '.\\mvnw.cmd clean package'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                bat '.\\mvnw.cmd test'
-            }
-            post {
-                always {
-                    junit 'target\\surefire-reports\\*.xml'
+                dir('app') {
+                    git url: 'https://github.com/spring-projects/spring-petclinic.git',
+                        branch: 'main'
                 }
             }
-        }
-    }
-
-    post {
-        success {
-            echo 'Petclinic pipeline zakonczony sukcesem!'
-        }
-        failure {
-            echo 'Wystapil blad podczas wykonywania potoku!'
         }
     }
 }
