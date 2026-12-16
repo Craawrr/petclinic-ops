@@ -66,5 +66,14 @@ pipeline {
                 }
             }
         }
+
+        stage('Image') {
+            steps {
+                script {
+                    docker.build(env.DOCKER_IMAGE)
+                    echo "Obraz Petclinic: ${env.DOCKER_IMAGE}"
+                }
+            }
+        }
     }
 }
